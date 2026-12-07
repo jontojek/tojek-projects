@@ -1,0 +1,17 @@
+{
+  "title": "Recast: Me, in Six Classic Scenes",
+  "blurb": "I told my agent a few movies I like. Hermes Agent found scenes with one male lead, cut the clips, and rendered my face into six of them with MiniMax H3 in WanGP, on one local GPU. Then it scored every render with AdaFace and kept the best. The page shows the film, the scoring, how it picked my photo, and the before and after for each scene.",
+  "tags": [
+    "MiniMax-H3",
+    "WanGP",
+    "AdaFace",
+    "Hermes"
+  ],
+  "date": "2026-12-07",
+  "cta": "Watch the film",
+  "thumb": {
+    "video": "assets/thumb_recast.mp4",
+    "poster": "assets/thumb_recast.jpg",
+    "alt": "Six film scenes in a grid, each with Jon's face in place of the lead actor"
+  }
+}

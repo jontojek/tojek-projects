@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recast</title>
+<meta name="description" content="My face in six classic film scenes. An AI agent found the shots, rendered them on one home GPU and scored every result.">
+<meta property="og:title" content="Recast: me, in six classic scenes">
+<meta property="og:description" content="My face in six classic film scenes. An AI agent found the shots, rendered them on one home GPU and scored every result.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="media/hero.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&display=swap">
+<style>
+/* VOICE occasion, a film poster that turns into a dailies review
+   IDEA the dailies sheet: frames, takes and a score on every take
+   PICTURE full-bleed loop of the six recast shots under a condensed title
+   COLOUR screening-room black, paper white, title red, score blue (me) and pink (the original actor)
+   TYPE Anton + Archivo
+   LAYOUT laptop: title bottom-left over the loop, figures bottom-right; phone: loop, title, figures stacked */
+:root{color-scheme:dark;--bg:#0c0b0b;--panel:#161414;--line:#2a2626;--ink:#f3eee6;--soft:#a39b92;--red:#ec3326;--me:#3d8bff;--orig:#ff4f9a;
+  --display:Anton,"Arial Narrow",Impact,sans-serif;--body:Archivo,system-ui,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+img,video,iframe{display:block;max-width:100%}
+a{color:inherit;text-underline-offset:3px}
+p{margin:0 0 14px;max-width:62ch}
+b{font-weight:700}
+.band{padding-block:clamp(48px,7vw,96px);padding-inline:max(5vw,16px)}
+.alt{background:var(--panel)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2{font-family:var(--display);font-weight:400;line-height:1.02;letter-spacing:.005em;text-transform:uppercase;margin:0}
+h2{font-size:clamp(34px,5vw,58px);margin-bottom:18px}
+.lead{font-size:clamp(18px,1.6vw,21px)}
+.soft{color:var(--soft)}
+.small{font-size:14px;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,64px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+
+/* hero */
+.hero{position:relative;min-height:min(100svh,900px);display:grid;align-items:end;overflow:hidden;background:#000}
+.hero video,.hero img.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.8}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.9) 100%)}
+.hero .in{position:relative;z-index:1;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end;padding:0 max(5vw,16px) clamp(28px,5vw,56px)}
+.hero h1{font-size:clamp(84px,17vw,240px);line-height:.86;color:#fff}
+.hero h1 span{display:block;height:8px;background:var(--red);margin-top:14px}
+.hero p{margin-top:18px;font-size:clamp(18px,1.7vw,22px);max-width:34ch;color:#fff}
+.figs{display:grid;grid-template-columns:repeat(2,auto);gap:14px 34px;margin:0}
+.figs div{border-top:2px solid rgba(255,255,255,.35);padding-top:6px}
+.figs dt{font-size:14px;color:#d8d1c8}
+.figs dd{margin:0;font-family:var(--display);font-size:clamp(34px,4vw,52px);line-height:1;color:#fff}
+@media(max-width:760px){.hero .in{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(4,auto);gap:10px 18px}}
+
+/* film */
+.screen{background:#000;border:1px solid var(--line)}
+.screen iframe{width:100%;aspect-ratio:16/9;border:0}
+
+/* source scan */
+.scan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:28px}
+.scan figure{margin:0}
+.scan img{width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.45;filter:grayscale(.6)}
+.scan .kept img{opacity:1;filter:none;outline:3px solid var(--red);outline-offset:-3px}
+.scan figcaption{font-size:13px;color:var(--soft);margin-top:6px}
+.scan .kept figcaption{color:var(--ink);font-weight:700}
+@media(max-width:700px){.scan{grid-template-columns:repeat(4,minmax(0,1fr))}.scan figure:nth-child(n+5){display:none}}
+
+/* buttons */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+.tabs button{font:500 15px var(--body);color:var(--soft);background:transparent;border:1px solid var(--line);padding:10px 14px;min-height:44px;cursor:pointer}
+.tabs button:hover{color:var(--ink);border-color:var(--soft)}
+.tabs button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tabs button[aria-pressed=true]{color:#fff;background:var(--red);border-color:var(--red)}
+
+/* slider */
+.ba{position:relative;aspect-ratio:1280/704;background:#000;overflow:hidden;user-select:none}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ba .top{clip-path:inset(0 0 0 var(--x,50%))}
+.ba .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1.5px;background:#fff;pointer-events:none}
+.ba .knob{position:absolute;top:50%;left:var(--x,50%);width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff;color:#000;
+  display:grid;place-items:center;font:700 18px var(--body);box-shadow:0 2px 12px rgba(0,0,0,.5);pointer-events:none}
+.ba .lab{position:absolute;top:12px;font-size:14px;font-weight:700;padding:4px 10px;background:rgba(0,0,0,.7);pointer-events:none}
+.ba .l{left:12px}.ba .r{right:12px;background:var(--red)}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+.readout{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:baseline;margin-top:14px}
+.readout h3{font:700 20px var(--body);margin:0}
+.readout span{font-size:15px;color:var(--soft)}
+.readout b{font-size:19px}
+.readout b.me{color:var(--me)}.readout b.og{color:var(--orig)}
+
+/* wedge */
+.legend{display:flex;gap:22px;font-size:15px;margin:4px 0 14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,2.2fr) minmax(0,1fr);gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .what b{display:block;font-size:15px;line-height:1.3}
+.row .what span{font-size:13.5px;color:var(--soft)}
+.row img{width:100%;aspect-ratio:6/1;object-fit:cover}
+.meter{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px 8px;align-items:center;font-size:13.5px;font-variant-numeric:tabular-nums}
+.meter em{font-style:normal;text-align:right}
+.meter div{height:9px;background:#2a2525}
+.meter div i{display:block;height:100%}
+.row.src{background:#0f0d0d}
+.row.best .what b{color:var(--red)}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row img{grid-column:1/-1;grid-row:1}}
+
+/* levers */
+.lever{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.lever:first-child{border-top:1px solid var(--line)}
+.lever .name b{display:block}
+.lever .name span{font-size:14px;color:var(--soft)}
+.track{position:relative;height:44px;margin:0 22px}
+.track::before{content:"";position:absolute;left:0;right:0;top:26px;height:1px;background:var(--line)}
+.track .span{position:absolute;top:22px;height:9px;background:color-mix(in srgb,var(--me) 35%,transparent)}
+.track i{position:absolute;top:18px;width:17px;height:17px;margin-left:-8.5px;border-radius:50%}
+.track i.bad{background:var(--panel);border:3px solid var(--soft)}
+.track i.good{background:var(--me)}
+.track small{position:absolute;top:0;font-size:13px;white-space:nowrap;transform:translateX(-50%);color:var(--soft)}
+.track small.g{color:var(--ink);font-weight:700}
+@media(max-width:640px){.lever{grid-template-columns:minmax(0,1fr)}}
+
+/* photos */
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.photos figure{margin:0}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover}
+.photos .x img{filter:grayscale(.8) brightness(.7)}
+.photos .win img{outline:4px solid var(--me);outline-offset:-4px}
+.photos figcaption{margin-top:8px;font-size:14.5px;line-height:1.35}
+.photos figcaption b{font-family:var(--display);font-weight:400;font-size:clamp(30px,3.4vw,40px);display:block;line-height:1.1}
+.photos .win b{color:var(--me)}
+
+/* steps, kit, fail */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.steps li{padding-left:18px;border-left:3px solid var(--red)}
+.steps li b{display:block}
+.steps li span{color:var(--soft);font-size:15.5px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
+th{text-align:left;font-weight:500;color:var(--soft);font-size:14px;padding:0 14px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700;white-space:nowrap}
+td:last-child{color:var(--soft)}
+.fail{background:var(--bg);border:1px solid var(--line);padding:clamp(18px,3vw,28px)}
+.fail img{width:100%;margin:12px 0}
+footer{border-top:1px solid var(--line)}
+footer p{font-size:14.5px;color:var(--soft);max-width:80ch}
+footer h3{font:700 15px var(--body);margin:22px 0 6px;color:var(--ink)}
+@media(max-width:430px){.figs{grid-template-columns:repeat(2,auto)}}
+/* phones */
+.more{display:none}
+@media(max-width:600px){
+  .hero{min-height:min(88svh,760px)}
+  .hero video,.hero img.poster{object-position:62% 30%}
+  .rows.short .row:nth-child(n+9){display:none}
+  .more{display:block;margin-top:12px;width:100%}
+  table{min-width:0}
+  thead,tr.head{display:none}
+  tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  td{border:0;padding:0}
+  td:last-child{grid-column:1/-1;font-size:14px}
+  .scroll{overflow-x:visible}
+}
+@media(prefers-reduced-motion:reduce){.hero video{display:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img class="poster" src="media/hero.webp" alt="">
+  <video src="media/hero.mp4" poster="media/hero.webp" autoplay muted loop playsinline aria-label="The six recast shots, one after another"></video>
+  <div class="in">
+    <div>
+      <h1>Recast<span></span></h1>
+      <p>Me, in six classic film scenes. An AI agent found the shots, rendered them on my PC
+        and graded every take.</p>
+    </div>
+    <dl class="figs">
+      <div><dt>Scenes</dt><dd>6</dd></div>
+      <div><dt>Renders graded</dt><dd>56</dd></div>
+      <div><dt>GPUs</dt><dd>1</dd></div>
+      <div><dt>Cloud bill</dt><dd>$0</dd></div>
+    </dl>
+  </div>
+</header>
+
+<section class="band">
+  <div class="in two">
+    <div>
+      <h2>The film</h2>
+      <p class="lead">Two minutes forty. The six scenes first, then how it was made.</p>
+      <p class="soft">The voice is mine, one take over the cut. I stay quiet under the film clips, so you
+        hear the original sound. The agent built the explainer graphics too.</p>
+      <p class="small">Music: “Jaranero” by Quincas Moreira, YouTube Audio Library.
+        <a href="https://youtu.be/K3q3coFgy-U" target="_blank" rel="noopener">Open on YouTube</a></p>
+    </div>
+    <div class="screen">
+      <iframe src="https://www.youtube-nocookie.com/embed/K3q3coFgy-U" title="Recast, the film" loading="lazy"
+        allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture"
+        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="in">
+    <div class="two">
+      <h2>It starts with one shot</h2>
+      <div>
+        <p class="lead">I gave the agent a few of my favorite movies and asked it to find more like them.
+          From each one I needed a single shot: one leading man carrying the scene, no cuts, his face
+          toward the camera. That's the kind of shot I can take over.</p>
+        <p>I didn't search, download or edit anything. The agent pulled each clip in 4K, found every cut,
+          worked out which face is the star, and trimmed the take. Twelve films went on the list. Six
+          scenes made it into the explainer video.</p>
+      </div>
+    </div>
+    <div class="scan" id="scan"></div>
+    <p class="small" style="margin-top:12px">Bad Lieutenant: Port of Call New Orleans. One frame from each of the seven
+      shots in the downloaded clip. The agent kept the third: about seven seconds, one take, Cage facing the camera.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <h2>Drag the line</h2>
+    <p class="lead">Same frame. Original take on the left, my render on the right. The scores come from the gate log:
+      how much the face matches me, and how much it still matches the actor.</p>
+    <div class="tabs" id="tabs" role="group" aria-label="Pick a scene"></div>
+    <div class="ba" id="ba">
+      <img id="baOrig" alt="">
+      <img id="baNew" class="top" alt="">
+      <div class="bar"></div>
+      <div class="knob" aria-hidden="true">↔</div>
+      <span class="lab l">Original</span><span class="lab r">Recast</span>
+      <input id="baRange" type="range" min="0" max="100" value="50" aria-label="Move the line between original and recast">
+    </div>
+    <div class="readout" id="readout"></div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="in two">
+    <div>
+      <h2>Seventeen takes on one shot</h2>
+      <p class="lead">This is the part I care about. After every render the agent checks its own work, changes
+        one thing, and goes again.</p>
+      <p>Dirty Harry, the first shot I tried. Each row is one render and the one setting that changed. The
+        strip is six of the faces the scorer looked at. Blue is how much it's me, pink is how much it's still Clint.</p>
+      <div class="legend"><span><i style="background:var(--me)"></i>Me</span><span><i style="background:var(--orig)"></i>Clint Eastwood</span></div>
+      <div class="tabs" id="sort" role="group" aria-label="Sort the renders">
+        <button type="button" aria-pressed="true" data-s="order">In order</button>
+        <button type="button" aria-pressed="false" data-s="score">Best first</button>
+      </div>
+      <p class="small">About five and a half minutes a render, 122 minutes for all seventeen. The finished shot came
+        later, at 20 steps: 0.67 me, 0.05 Clint.</p>
+    </div>
+    <div>
+      <div class="rows short" id="rows"></div>
+      <div class="tabs"><button type="button" class="more" id="more" aria-pressed="false">Show all 17 renders</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in two">
+    <div>
+      <h2>What moved the score</h2>
+      <p class="lead">One change per render pays off here. Every lever was tested on its own, so each gap is that
+        setting and nothing else.</p>
+      <p class="soft">Grey ring is the setting we dropped, blue dot the one we kept. The scale is the match to me,
+        0 to 1. The prompt row is from Full Metal Jacket, the rest from Dirty Harry.</p>
+    </div>
+    <div id="levers"></div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="in two">
+    <div>
+      <h2>The photo matters most</h2>
+      <p class="lead">I gave the agent 31 photos of me. It tried them on the Dirty Harry shot and scored each result.</p>
+      <p>A tight face crop got about halfway. Hard sun failed outright: the shadows hid my face, so the model kept
+        Clint's. Soft, even light with all of my hair in frame won. Every shot since starts with that photo, once
+        on its own and once with the crop added, and the higher score wins.</p>
+    </div>
+    <div class="photos">
+      <figure><img src="media/photo_face024.webp" alt="Tight face crop of Jon"><figcaption><b>0.46</b>Tight crop, only partly me</figcaption></figure>
+      <figure class="x"><img src="media/photo_head10.webp" alt="Jon in hard sunlight"><figcaption><b>0.07</b>Hard sun, Clint came back</figcaption></figure>
+      <figure class="win"><img src="media/photo_head04.webp" alt="Jon in soft, even light"><figcaption><b>0.67</b>Soft, even light</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in two">
+    <div>
+      <h2>How the scorer works</h2>
+      <p class="lead">Nobody watches 56 renders frame by frame. A face recognition model does the first pass, and I
+        look at what's left.</p>
+      <p>The scorer is <b>AdaFace</b>, the ViT build from <a href="https://github.com/mk-minchul/CVLface" target="_blank" rel="noopener">CVLFace</a>.
+        It's from 2022, old in AI years. I kept it because it was made for poor pictures: it changes how strict it
+        is with image quality, and video frames are full of blur, grain and turned heads. It already grades my
+        LoRA training in Fizgig, where it matched the checkpoints picked by eye better than ArcFace did. And it
+        runs on the CPU, so the GPU stays free for rendering.</p>
+      <p class="small">Thresholds from real photos: the same person usually scores 0.45 to 0.70, different people almost
+        never above 0.31. Original paper code: <a href="https://github.com/mk-minchul/AdaFace" target="_blank" rel="noopener">github.com/mk-minchul/AdaFace</a>.</p>
+    </div>
+    <ol class="steps">
+      <li><b>Every 7th frame</b><span>Frames 0, 7, 14 up to 189. That's 28 of 192.</span></li>
+      <li><b>Find the face, straighten it</b><span>InsightFace finds it and lines it up on the eyes, nose and mouth at 112 × 112 pixels.</span></li>
+      <li><b>512 numbers</b><span>AdaFace turns the crop into an embedding, a fingerprint of the face.</span></li>
+      <li><b>Compare and average</b><span>Cosine similarity against the average of my 31 photos, and against the original actor. Bad Lieutenant: 0.74 me, 0.15 Cage.</span></li>
+      <li><b>Gate</b><span>Pass at 0.42. Over 0.55 is a clear swap. If the actor scores over 0.60, the model kept him. The same gate checks the frame count, the size, and how far the picture drifted from the original.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="in">
+    <h2>Where it broke</h2>
+    <div class="two">
+      <div>
+        <p class="lead">Wall Street never worked. Eight renders, one change each, and every one came back as Michael Douglas.</p>
+        <p>0.10 me, 0.88 him, every time. A new photo, more swap strength, a shorter prompt, two photos: nothing
+          moved it. I still don't know why. It isn't in the film.</p>
+        <p>Full Metal Jacket came close to the same. The drill instructor took 13 renders to get one pass. The final
+          one scores 0.49, under the clear-swap line, and it's in the film because it looks right to me. The
+          score flags. I make the call.</p>
+      </div>
+      <div class="fail">
+        <b>Wall Street, render 0001</b>
+        <img src="media/strips/ws_headref_0001.webp" alt="Six face crops from a Wall Street render, all still Michael Douglas" loading="lazy">
+        <div class="meter">
+          <em>0.10</em><div><i style="width:10%;background:var(--me)"></i></div>
+          <em>0.87</em><div><i style="width:87%;background:var(--orig)"></i></div>
+        </div>
+        <p class="small" style="margin:12px 0 0">This is what a dead swap looks like to every other check: the file is fine,
+          the frames are all there, a face is found. Only the identity score catches it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <h2>The kit</h2>
+    <div class="scroll">
+      <table>
+        <tr class="head"><th>Job</th><th>Tool</th><th>Detail</th></tr>
+        <tr><td>Agent</td><td>Hermes Agent</td><td>finds, cuts, queues, scores, keeps the log</td></tr>
+        <tr><td>Clips</td><td>yt-dlp, FFmpeg</td><td>4K download, one take per scene</td></tr>
+        <tr><td>Engine</td><td>WanGP, through Pinokio</td><td>by DeepBeepMeep; the agent drives it over MCP</td></tr>
+        <tr><td>Model</td><td>MiniMax H3 Ref2VA</td><td>clip, photo and one sentence in; picture and the film's own sound out. 20B pruned, 8-bit, 1280 × 704</td></tr>
+        <tr><td>Swap</td><td>H3 Character Swap LoRA</td><td>Akatz Labs v1.5 at 1.15</td></tr>
+        <tr><td>Tests</td><td>Lightx2v Ref2V turbo LoRA</td><td>8 steps, about 8 minutes, mouth a little late</td></tr>
+        <tr><td>Finals</td><td>no turbo</td><td>20 steps, about 19 minutes, mouth on time</td></tr>
+        <tr><td>Scoring</td><td>InsightFace, AdaFace ViT</td><td>every 7th frame against 31 photos</td></tr>
+        <tr><td>Explainer</td><td>HyperFrames</td><td>HTML to video, built by the agent</td></tr>
+        <tr><td>Hardware</td><td>RTX 5090</td><td>32 GB, one box, no cloud</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in">
+    <p><b style="color:var(--ink)">Jon Tojek</b>, <a href="https://projects.tojek.com/">projects.tojek.com</a></p>
+    <h3>Thanks</h3>
+    <p>To the people who give their tools away: DeepBeepMeep for WanGP, MiniMax for H3 (H3 Community License),
+      Akatz Labs for the swap LoRA, the Lightx2v team, and Minchul Kim for AdaFace.</p>
+    <p>Music: “Jaranero” by Quincas Moreira, YouTube Audio Library. Sound effects from Freesound via Openverse:
+      CC0, plus “paper sliding and falling gently” by pauliperez1999 (CC BY 3.0) and “Typewriter.wav” by ddohler
+      (CC BY 4.0).</p>
+    <h3>The films</h3>
+    <p>Clips from JoBlo Movie Clips uploads. The films belong to their studios. This is a personal experiment
+      made for fun, not affiliated with or endorsed by the films, their actors or their studios.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const M = "media/";
+  const fmt = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+
+  // source scan: seven shots, the agent kept the third
+  const shots = ["Shot 1","Shot 2","Kept","Shot 4","Shot 5","Shot 6","Shot 7"];
+  document.getElementById("scan").innerHTML = shots.map((s, i) =>
+    `<figure class="${i === 2 ? "kept" : ""}"><img src="${M}src_${i}.webp" alt="${i === 2 ? "The kept shot" : s} of the source clip" loading="lazy"><figcaption>${s}</figcaption></figure>`).join("");
+
+  // before / after slider
+  const scenes = [
+    {k:"badlt", n:"Bad Lieutenant", t:"Bad Lieutenant: Port of Call New Orleans", y:"2009", a:"Nicolas Cage", me:.74, og:.15},
+    {k:"dirtyharry", n:"Dirty Harry", t:"Dirty Harry", y:"1971", a:"Clint Eastwood", me:.67, og:.05},
+    {k:"network", n:"Network", t:"Network", y:"1976", a:"Peter Finch", me:.71, og:.15},
+    {k:"meanstreets", n:"Mean Streets", t:"Mean Streets", y:"1973", a:"Robert De Niro", me:.78, og:-.04},
+    {k:"fmjlaugh", n:"Full Metal Jacket I", t:"Full Metal Jacket, the drill instructor", y:"1987", a:"R. Lee Ermey", me:.49, og:.21},
+    {k:"fmjwarface", n:"Full Metal Jacket II", t:"Full Metal Jacket, Joker", y:"1987", a:"Matthew Modine", me:.68, og:.07}
+  ];
+  const tabs = document.getElementById("tabs"), ba = document.getElementById("ba");
+  const orig = document.getElementById("baOrig"), rec = document.getElementById("baNew");
+  function show(i) {
+    const s = scenes[i];
+    orig.src = M + s.k + "_orig.webp"; orig.alt = s.t + ", original frame with " + s.a;
+    rec.src = M + s.k + "_recast.webp"; rec.alt = s.t + ", the same frame with Jon's face";
+    [...tabs.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+    document.getElementById("readout").innerHTML =
+      `<h3>${s.t}</h3><span>${s.y}, ${s.a}</span><span>Me <b class="me">${fmt(s.me)}</b></span><span>${s.a.split(" ").pop()} <b class="og">${fmt(s.og)}</b></span>`;
+  }
+  tabs.innerHTML = scenes.map(s => `<button type="button" aria-pressed="false">${s.n}</button>`).join("");
+  [...tabs.children].forEach((b, i) => b.addEventListener("click", () => show(i)));
+  const range = document.getElementById("baRange");
+  range.addEventListener("input", () => ba.style.setProperty("--x", range.value + "%"));
+  show(0);
+
+  // Dirty Harry wedge, from movie_07_dirty_harry/log.md (wedges A to D)
+  const wedge = [
+    ["source","The original take","Clint, untouched",-.03,.96],
+    ["id000_0001","0001 · tight face crop","first try, identity LoRA off",.461,.282],
+    ["id080_0002","0002 · identity LoRA ×0.8","a blend of us",.234,.620],
+    ["id115_0003","0003 · identity LoRA ×1.15","the LoRA fights the swap",-.029,.934],
+    ["headref04_0004","0004 · soft-light head photo","face and hair",.665,.029],
+    ["headref10_0005","0005 · hard-sun head photo","shadows hide the face",.068,.804],
+    ["swap125_0006","0006 · swap LoRA ×1.25","too strong, leans to Clint",.154,.614],
+    ["bgkeep_0007","0007 · background removal off","a blend again",.340,.430],
+    ["turbo11_0008","0008 · turbo LoRA v1.1","Clint copy",-.032,.950],
+    ["ptdopd_0009","0009 · another model build","Clint copy, RAM full",-.030,.950],
+    ["headref04s7_0010","0010 · seed 7","the seed changes little",.669,.064],
+    ["headref04s1971_0011","0011 · seed 1971","",.675,.058],
+    ["headref04swap080_0012","0012 · swap LoRA ×0.8","mouth follows worst",.671,.008],
+    ["tworefs_0013","0013 · head photo + face crop","best score. I said: looks like me",.687,.015],
+    ["id000s7_0014","0014 · first try, seed 7","still half Clint",.390,.378],
+    ["headref04s7swap115_0015","0015 · seed 7, swap LoRA ×1.15","mouth follows better",.653,.078],
+    ["headref04swap115_0016","0016 · swap LoRA ×1.15","mouth follows better",.661,.092],
+    ["headref04s7_1080p_0017","0017 · 1920 × 1088","Clint copy at 1080p",.003,.930]
+  ];
+  const meter = (v, c) => `<em>${fmt(v)}</em><div><i style="width:${Math.max(0, v) * 100}%;background:var(${c})"></i></div>`;
+  const best = Math.max(...wedge.slice(1).map(w => w[3]));
+  function rows(order) {
+    const list = [wedge[0], ...wedge.slice(1).sort((a, b) => order === "score" ? b[3] - a[3] : 0)];
+    document.getElementById("rows").innerHTML = list.map(w =>
+      `<div class="row${w[0] === "source" ? " src" : ""}${w[3] === best ? " best" : ""}">
+        <div class="what"><b>${w[1]}</b><span>${w[2]}</span></div>
+        <img src="${M}strips/dh_${w[0]}.webp" alt="Six scored faces from ${w[1]}" loading="lazy">
+        <div class="meter">${meter(w[3], "--me")}${meter(w[4], "--orig")}</div>
+      </div>`).join("");
+  }
+  const sort = document.getElementById("sort");
+  sort.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    sort.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    rows(b.dataset.s);
+  }));
+  rows("order");
+  const more = document.getElementById("more"), rowsEl = document.getElementById("rows");
+  more.addEventListener("click", () => {
+    const open = rowsEl.classList.toggle("short") === false;
+    more.textContent = open ? "Show fewer" : "Show all 17 renders";
+  });
+
+  // levers: dropped setting vs kept setting, match to me, sorted by gap
+  const levers = [
+    ["Resolution","1080p vs 720p",.003,.669],
+    ["Reference photo","hard sun vs soft light",.068,.665],
+    ["Turbo LoRA","v1.1 vs v1.0",-.032,.461],
+    ["Identity LoRA","×1.15 vs off",-.029,.461],
+    ["Swap LoRA strength","×1.25 vs ×1.0",.154,.461],
+    ["Prompt","“face” vs “face and hair”",.08,.35]
+  ];
+  const pct = v => Math.max(0, Math.min(1, v)) * 100;
+  document.getElementById("levers").innerHTML = levers.map(l =>
+    `<div class="lever"><div class="name"><b>${l[0]}</b><span>${l[1]}</span></div>
+      <div class="track">
+        <div class="span" style="left:${pct(l[2])}%;width:${pct(l[3]) - pct(l[2])}%"></div>
+        <small style="left:${pct(l[2])}%">${fmt(l[2])}</small>
+        <small class="g" style="left:${pct(l[3])}%">${fmt(l[3])}</small>
+        <i class="bad" style="left:${pct(l[2])}%"></i><i class="good" style="left:${pct(l[3])}%"></i>
+      </div></div>`).join("");
+}
+</script>
+</body>
+</html>
