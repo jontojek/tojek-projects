@@ -56,12 +56,12 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:.9rem;text-al
 <section>
   <h2>The tools</h2>
   <div>
-    <p>I have spent more than 20 years in visual effects, but Three.js and GLSL were new to me. This pond is how I started learning them.</p>
+    <p>Three.js is new to me.</p>
     <dl>
-      <dt>NotebookLM for the research</dt>
-      <dd>I collected 134 sources in one notebook: papers, documentation, GitHub projects and posts on X.</dd>
+      <dt>Gemini Notebook for the research</dt>
+      <dd>I used it to dig into Three.js and GLSL. One notebook holds 134 sources: papers, documentation, GitHub projects and posts on X. You may know it as NotebookLM, its old name.</dd>
       <dt>Google Antigravity with Gemini 4 Neon for the build</dt>
-      <dd>The agent wrote the code. I directed the look and reviewed it, as I would review a shot.</dd>
+      <dd>I connected Gemini Notebook to Antigravity, so the agent could draw on that research. We talked through all the options, and I learned Three.js and GLSL along the way. Then the agent wrote the code and I directed the look.</dd>
       <dt>Nano Banana 3 for the target</dt>
       <dd>I generated one still first, so the agent had a picture to match. In the live pond, press Photo Ref to compare the two.</dd>
     </dl>
@@ -74,9 +74,12 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:.9rem;text-al
   <div>
     <dl>
       <dt>Three.js is the engine</dt>
-      <dd>It runs the scene, camera, sun, shadows and standard materials.</dd>
+      <dd>Think of it as a small Unreal Engine that lives in a web page. It runs the scene, camera, sun, shadows and standard materials.</dd>
       <dt>GLSL does the custom work</dt>
-      <dd>Small programs on the graphics chip bend each fish as it swims, ripple the water, and throw the bright caustic lines on the pebbles.</dd>
+      <dd>
+        <p>GLSL is the language for shaders, the small programs that run on the graphics chip. If you know Unreal, it is like writing HLSL in a Custom node. One kind of shader moves the points of a model. The other kind decides the color of every pixel, on every frame.</p>
+        <p>Here, one shader sends a wave down each fish, so the body bends and the tail follows. Another builds the water surface: small ripples, rings where a leaf lands, reflections of the forest, and a blue-green tint. A third draws the bright, moving lines of sunlight on the pebbles. None of that motion is keyframed. It is all math.</p>
+      </dd>
       <dt>Real photographs do the rest</dt>
       <dd>The forest light, rock, wood, rust and leaf textures are free scans from Poly Haven. The wheel, grill, bucket and beer cans are built in code. No Blender, no imported models.</dd>
     </dl>
@@ -90,7 +93,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:.9rem;text-al
     <dl>
       <dt><a href="https://x.com/ty_kra_lab">Tykra</a>, on X</dt>
       <dd>Realism is not only ray tracing. Focal length, lens distortion and camera movement carry a real share of it. That is why this pond has a lens.</dd>
-      <dt>Che0dan, on X</dt>
+      <dt><a href="https://x.com/Che0dan">Che0dan</a>, on X</dt>
       <dd>Passed on the tip to ask the agent for a live control panel with presets and a before and after switch, so you can tune by slider and stop tuning by prompt.</dd>
       <dt><a href="https://github.com/gokayfem">Gökay Aydoğan</a></dt>
       <dd>The <a href="https://github.com/gokayfem/shader-skills">shader-skills</a> project set the shader rules the agent followed.</dd>

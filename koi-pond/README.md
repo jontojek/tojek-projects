@@ -5,7 +5,7 @@ Live: https://projects.tojek.com/koi-pond/
 [![Koi swimming in a clear pond beside a wagon wheel and a red maple](media/loop.webp)](https://projects.tojek.com/koi-pond/live/)
 
 A koi pond that renders live in the browser, on desktop and phone.
-By Jon Tojek. Researched in NotebookLM, built in Google Antigravity with Gemini 4 Neon.
+By Jon Tojek. Researched in Gemini Notebook, built in Google Antigravity with Gemini 4 Neon.
 
 **[Open the live pond](https://projects.tojek.com/koi-pond/live/)**. Drag to look around, pinch or scroll to zoom.
 
