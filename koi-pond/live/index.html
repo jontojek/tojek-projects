@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Three.js Koi Pond, live | Jon Tojek</title>
+  <meta name="description" content="A golden koi pond running live in your browser. Drag to look around, pinch to zoom." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23183648'/%3E%3Cpath d='M5 16c5-7 12-7 17 0l5-4v8l-5-4c-5 7-12 7-17 0z' fill='%23f0b238'/%3E%3C/svg%3E" />
+  <meta property="og:title" content="Three.js Koi Pond" />
+  <meta property="og:description" content="A golden koi pond running live in your browser." />
+  <meta property="og:image" content="https://projects.tojek.com/koi-pond/media/social.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    :root {
+      --bg: #0c0d0b;
+      --glass: rgba(16, 17, 14, 0.74);
+      --glass-border: rgba(255, 240, 210, 0.14);
+      --text: #f3efe6;
+      --muted: rgba(235, 226, 208, 0.66);
+      --accent: #f0b238;
+      --accent-soft: rgba(240, 178, 56, 0.22);
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text); font-family: var(--sans);
+      user-select: none; -webkit-font-smoothing: antialiased;
+    }
+    #viewport { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #viewport:active { cursor: grabbing; }
+    #viewport canvas { display: block; width: 100%; height: 100%; }
+
+    .top-bar {
+      position: fixed; top: 18px; left: 22px; right: 22px;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none; z-index: 20; transition: opacity 0.25s ease;
+    }
+    .pill-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; flex-wrap: wrap; }
+    .hud-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 12px; border-radius: 999px;
+      background: var(--glass); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      font-size: 11.5px; letter-spacing: 0.04em; color: var(--text);
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .hud-btn { cursor: pointer; font-family: inherit; }
+    .hud-btn:hover { background: rgba(34, 32, 26, 0.88); border-color: rgba(255, 224, 165, 0.34); }
+    .hud-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #ffe5aa; }
+    .kbd {
+      font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 4px;
+      background: rgba(255,255,255,0.1); color: var(--muted);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    .hero-copy {
+      position: fixed; left: 26px; bottom: 78px; max-width: 440px;
+      pointer-events: none; z-index: 15; transition: opacity 0.25s ease;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.82);
+    }
+    .hero-eyebrow {
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 6px;
+    }
+    .hero-title { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 7px; }
+    .hero-sub { font-size: 12.5px; line-height: 1.45; color: rgba(242, 236, 224, 0.86); }
+
+    .transport-bar {
+      position: fixed; left: 22px; right: 22px; bottom: 18px; z-index: 20;
+      display: flex; align-items: center; gap: 12px;
+      padding: 9px 14px; border-radius: 14px;
+      background: var(--glass); border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      transition: opacity 0.25s ease;
+    }
+    .play-btn {
+      width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--accent);
+      background: var(--accent-soft); color: #ffe5aa; font-size: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .play-btn:hover { background: rgba(240, 178, 56, 0.36); }
+    .timecode { font-family: var(--mono); font-size: 12px; min-width: 112px; color: #f6ead4; }
+    .scrubber { flex: 1; accent-color: var(--accent); cursor: pointer; height: 5px; }
+    .cam-seg {
+      display: inline-flex; border-radius: 999px; overflow: hidden;
+      border: 1px solid var(--glass-border); background: rgba(0,0,0,0.32);
+    }
+    .cam-seg button {
+      border: none; background: transparent; color: var(--muted); font-family: inherit;
+      font-size: 11px; padding: 5px 11px; cursor: pointer;
+    }
+    .cam-seg button.active { background: #f3efe6; color: #11120f; font-weight: 600; }
+
+    /* Target Photo Ref Card (R) */
+    #refCard {
+      position: fixed; left: 22px; top: 68px; width: 420px; z-index: 26;
+      background: rgba(14, 15, 12, 0.90); border: 1px solid rgba(255, 224, 165, 0.28);
+      border-radius: 12px; overflow: hidden; box-shadow: 0 18px 44px rgba(0,0,0,0.65);
+      display: none; backdrop-filter: blur(12px);
+    }
+    #refCard.open { display: block; }
+    .ref-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; font-family: var(--mono); font-size: 10.5px;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    #refCard img { display: block; width: 100%; height: auto; }
+
+    /* Before / After Split Wipe */
+    #compareOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 18; display: none; }
+    #compareOverlay.active { display: block; }
+    .cmp-badge {
+      position: fixed; top: 66px; padding: 5px 10px; border-radius: 6px;
+      background: rgba(12, 13, 10, 0.78); border: 1px solid var(--glass-border);
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    #cmpLeftLabel { left: 24px; color: #c8cfd8; }
+    #cmpRightLabel { right: 24px; color: #ffd480; }
+    #compareHandle {
+      position: fixed; top: 0; bottom: 0; width: 28px; margin-left: -14px;
+      cursor: ew-resize; pointer-events: auto; display: flex; align-items: center; justify-content: center;
+    }
+    #compareKnob {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(18, 19, 16, 0.90); border: 1.5px solid #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff;
+    }
+
+    /* Collapsible Che0dan Dev Controls Drawer */
+    #devPanel {
+      position: fixed; top: 64px; right: 20px; bottom: 76px; width: 326px;
+      background: rgba(14, 15, 13, 0.88); border: 1px solid var(--glass-border);
+      border-radius: 14px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      z-index: 30; display: flex; flex-direction: column; overflow: hidden;
+      transform: translateX(356px); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.panel-open #devPanel { transform: translateX(0); }
+    .panel-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .panel-hdr h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+    .icon-btn {
+      background: transparent; border: 1px solid rgba(255,255,255,0.14); color: var(--text);
+      width: 24px; height: 24px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .panel-body { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .panel-body::-webkit-scrollbar { width: 5px; }
+    .panel-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 3px; }
+
+    details.ctrl-group {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px; overflow: hidden;
+    }
+    details.ctrl-group summary {
+      padding: 9px 11px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #e8decb; cursor: pointer; list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    details.ctrl-group summary::after { content: "▾"; opacity: 0.55; font-size: 10px; }
+    details.ctrl-group:not([open]) summary::after { content: "▸"; }
+    .ctrl-content { padding: 4px 11px 11px; display: flex; flex-direction: column; gap: 8px; }
+    .ctrl-row { display: flex; flex-direction: column; gap: 3px; }
+    .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .ctrl-val { font-family: var(--mono); color: #f6ead4; font-size: 10.5px; }
+    .ctrl-row input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px; }
+    .ctrl-inline { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    select, input[type="text"] {
+      background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14);
+      color: var(--text); border-radius: 6px; padding: 4px 7px; font-size: 11px; font-family: inherit;
+    }
+    .preset-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+    .preset-chip {
+      padding: 5px 8px; border-radius: 7px; font-size: 10.5px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05);
+      color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .preset-chip.active { background: var(--accent-soft); border-color: var(--accent); color: #ffe5aa; }
+    .del-x { opacity: 0.6; font-weight: bold; }
+    .preset-save-row { display: flex; gap: 6px; margin-top: 4px; }
+    .preset-save-row input { flex: 1; }
+    .mini-btn {
+      padding: 5px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.07); color: var(--text); font-size: 10.5px; cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); color: #ffe5aa; }
+
+    #statusBanner {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      padding: 12px 18px; border-radius: 10px;
+      background: rgba(14, 15, 13, 0.92); border: 1px solid var(--accent);
+      font-family: var(--mono); font-size: 12px; color: #ffe5aa; z-index: 40;
+    }
+    #statusBanner.hidden { display: none; }
+    body.hud-hidden .top-bar,
+    body.hud-hidden .hero-copy,
+    body.hud-hidden .transport-bar { opacity: 0; pointer-events: none; }
+
+    /* Responsive Phone Layout (iPhone / Android portrait & landscape) */
+    @media (max-width: 760px) {
+      .top-bar { top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; flex-wrap: wrap; gap: 6px; }
+      .hud-pill { padding: 6px 9px; font-size: 10.5px; gap: 5px; }
+      .kbd, .brand-tag { display: none; }
+      .hero-copy { left: 14px; right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); max-width: none; }
+      .hero-eyebrow { font-size: 9px; margin-bottom: 3px; }
+      .hero-title { font-size: 20px; margin-bottom: 2px; }
+      .hero-sub { display: none; }
+      .transport-bar {
+        left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+        padding: 7px 10px; gap: 8px; border-radius: 12px;
+      }
+      .timecode { min-width: 52px; font-size: 10.5px; }
+      .cam-seg button { padding: 5px 8px; font-size: 10px; }
+      #refCard { left: 12px; right: 12px; width: auto; top: 96px; }
+      #devPanel { left: 12px; right: 12px; width: auto; top: 60px; bottom: 72px; transform: translateY(115%); }
+      body.panel-open #devPanel { transform: translateY(0); }
+    }
+    /* Phone held sideways: keep the water clear */
+    @media (max-height: 500px) {
+      .top-bar { top: 10px; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
+      .pill-group { flex-wrap: nowrap; gap: 6px; }
+      .hud-pill { padding: 6px 9px; font-size: 10.5px; gap: 5px; white-space: nowrap; }
+      .kbd, .brand-tag, .hero-copy { display: none; }
+      .transport-bar { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: 10px; padding: 6px 10px; }
+      #devPanel { top: 52px; bottom: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="statusBanner">Loading the pond…</div>
+
+  <header class="top-bar">
+    <div class="pill-group">
+      <a href="../" class="hud-pill hud-btn" style="text-decoration:none">← About</a>
+      <div class="hud-pill">
+        <span class="dot"></span>
+        <span class="mono brand-tag">THREE.JS × EZ-TREE × CSM × N8AO</span>
+        <span class="brand-tag" style="opacity:0.35">|</span>
+        <span id="telemetryText" class="mono">-- FPS · --</span>
+      </div>
+    </div>
+    <div class="pill-group">
+      <button id="btnCompare" class="hud-pill hud-btn">Before / After <span class="kbd">B</span></button>
+      <button id="btnRef"     class="hud-pill hud-btn">Photo Ref <span class="kbd">R</span></button>
+      <button id="btnHud"     class="hud-pill hud-btn">Clean <span class="kbd">H</span></button>
+      <button id="btnPanel"   class="hud-pill hud-btn">Dev Controls <span class="kbd">D</span></button>
+    </div>
+  </header>
+
+  <div id="refCard">
+    <div class="ref-hdr">
+      <span>Nano Banana 3 Target Plate</span>
+      <button id="btnCloseRef" class="icon-btn">×</button>
+    </div>
+    <img src="./reference_pond.jpg" alt="Nano Banana 3 Pilgrim Koi Pond reference" />
+  </div>
+
+  <section class="hero-copy">
+    <h1 class="hero-title">Three.js Koi Pond</h1>
+    <p class="hero-sub">Drag to look around. Scroll or pinch to zoom.</p>
+  </section>
+
+  <div class="transport-bar">
+    <button id="btnPlay" class="play-btn" title="Play / Pause (Space)">❚❚</button>
+    <div id="timecodeText" class="timecode">00.00s / 10.00s</div>
+    <input id="slTimeline" class="scrubber" type="range" min="0" max="10" step="0.01" value="0" />
+    <div class="cam-seg">
+      <button id="btnCamCinema" class="active">Cinema Cam</button>
+      <button id="btnCamOrbit">Free Orbit</button>
+    </div>
+  </div>
+
+  <div id="compareOverlay">
+    <div id="cmpLeftLabel"  class="cmp-badge">BEFORE · RAW DIRECT (NO N8AO / NO CAUSTICS / FLAT WATER)</div>
+    <div id="cmpRightLabel" class="cmp-badge">AFTER · N8AO + HDRI WATER + CAUSTICS + GOLDEN KOI + AGX</div>
+    <div id="compareHandle"><div id="compareKnob">⇄</div></div>
+  </div>
+
+  <aside id="devPanel">
+    <div class="panel-hdr">
+      <h2>Dev Controls</h2>
+      <button id="btnClosePanel" class="icon-btn">×</button>
+    </div>
+    <div class="panel-body">
+      <details class="ctrl-group" open>
+        <summary>1. Camera &amp; Lens Optics</summary>
+        <div class="ctrl-content">
+          <div class="ctrl-row"><div class="ctrl-top"><span>Focal Length</span><span id="valFocal" class="ctrl-val">28 mm</span></div><input id="slFocal" type="range" min="18" max="65" step="1" value="28" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Barrel / Fisheye Distortion</span><span id="valDistort" class="ctrl-val">0.06</span></div><input id="slDistort" type="range" min="-0.15" max="0.45" step="0.01" value="0.06" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Chromatic Aberration</span><span id="valCA" class="ctrl-val">0.12</span></div><input id="slCA" type="range" min="0" max="0.80" step="0.01" value="0.12" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Optical Vignette</span><span id="valVig" class="ctrl-val">0.30</span></div><input id="slVig" type="range" min="0" max="1.0" step="0.02" value="0.30" /></div>
+        </div>
+      </details>
+
+      <details class="ctrl-group" open>
+        <summary>2. Golden-Hour Sun &amp; HDRI</summary>
+        <div class="ctrl-content">
+          <div class="ctrl-row"><div class="ctrl-top"><span>Sun Intensity</span><span id="valSun" class="ctrl-val">3.10</span></div><input id="slSun" type="range" min="0.5" max="6.0" step="0.05" value="3.10" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Sun Azimuth</span><span id="valSunAz" class="ctrl-val">52°</span></div><input id="slSunAz" type="range" min="-180" max="180" step="1" value="52" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Sun Elevation</span><span id="valSunEl" class="ctrl-val">24°</span></div><input id="slSunEl" type="range" min="6" max="75" step="1" value="24" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>HDRI Woodland IBL</span><span id="valEnv" class="ctrl-val">0.95</span></div><input id="slEnv" type="range" min="0.1" max="2.2" step="0.05" value="0.95" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Voronoi Caustics</span><span id="valCaustics" class="ctrl-val">1.25</span></div><input id="slCaustics" type="range" min="0" max="3.0" step="0.05" value="1.25" /></div>
+        </div>
+      </details>
+
+      <details class="ctrl-group" open>
+        <summary>3. Water, Golden Koi &amp; N8AO</summary>
+        <div class="ctrl-content">
+          <div class="ctrl-row"><div class="ctrl-top"><span>Water Clarity</span><span id="valClarity" class="ctrl-val">0.92</span></div><input id="slClarity" type="range" min="0.15" max="1.0" step="0.01" value="0.92" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Surface Ripples</span><span id="valRipple" class="ctrl-val">0.95</span></div><input id="slRipple" type="range" min="0.0" max="2.2" step="0.05" value="0.95" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>HDRI Water Reflection</span><span id="valRefl" class="ctrl-val">0.90</span></div><input id="slRefl" type="range" min="0.2" max="2.0" step="0.05" value="0.90" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Koi Gold Radiance</span><span id="valGold" class="ctrl-val">1.38×</span></div><input id="slGold" type="range" min="0.6" max="2.4" step="0.04" value="1.38" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>N8AO Contact Shadows</span><span id="valAO" class="ctrl-val">2.30</span></div><input id="slAO" type="range" min="0.0" max="5.0" step="0.1" value="2.30" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Koi Swim Speed</span><span id="valSwim" class="ctrl-val">1.00×</span></div><input id="slSwim" type="range" min="0.2" max="2.2" step="0.05" value="1.00" /></div>
+        </div>
+      </details>
+
+      <details class="ctrl-group" open>
+        <summary>4. Auto-Exposure &amp; Filmic Grade</summary>
+        <div class="ctrl-content">
+          <div class="ctrl-inline"><span>Auto-Exposure (16×16 GPU)</span><input id="chkAutoExp" type="checkbox" checked /></div>
+          <div class="ctrl-inline"><span>Live Eye Adaptation</span><span id="liveEvMeter" class="ctrl-val">1.00× (+0.00 EV)</span></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Auto-Exposure Target Key</span><span id="valAutoKey" class="ctrl-val">0.25</span></div><input id="slAutoKey" type="range" min="0.10" max="0.48" step="0.01" value="0.25" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Manual EV Bias</span><span id="valExpBias" class="ctrl-val">+0.08 EV</span></div><input id="slExpBias" type="range" min="-2.0" max="2.0" step="0.02" value="0.08" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>Rec.709 Saturation</span><span id="valSat" class="ctrl-val">1.12</span></div><input id="slSat" type="range" min="0.5" max="1.6" step="0.02" value="1.12" /></div>
+          <div class="ctrl-inline">
+            <span>Tone Mapper</span>
+            <select id="selTonemap">
+              <option value="0">AgX (Balanced)</option>
+              <option value="1">AgX Punchy</option>
+              <option value="2">ACES Filmic</option>
+            </select>
+          </div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>HDR Mipmap Bloom</span><span id="valBloom" class="ctrl-val">0.32</span></div><input id="slBloom" type="range" min="0.0" max="1.2" step="0.02" value="0.32" /></div>
+          <div class="ctrl-row"><div class="ctrl-top"><span>35mm Film Grain</span><span id="valGrain" class="ctrl-val">0.07</span></div><input id="slGrain" type="range" min="0.0" max="0.45" step="0.01" value="0.07" /></div>
+        </div>
+      </details>
+
+      <details class="ctrl-group" open>
+        <summary>Presets · <span id="presetStatus" style="color:var(--accent);font-weight:400;">Golden Hour Hero</span></summary>
+        <div class="ctrl-content">
+          <div id="presetGrid" class="preset-grid"></div>
+          <div class="preset-save-row">
+            <input id="presetNameInput" type="text" placeholder="Save custom look..." />
+            <button id="btnSavePreset" class="mini-btn">Save</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:4px;">
+            <button id="btnReset" class="mini-btn" style="flex:1;">Reset</button>
+            <button id="btnCopyJson" class="mini-btn" style="flex:1;">Copy JSON</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </aside>
+
+  <script>window.__HDR_PATH__="./assets/autumn_forest_04_1k.hdr";</script>
+  <script src="./bundle.js"></script>
+</body>
+</html>

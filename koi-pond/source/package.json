@@ -1,0 +1,18 @@
+{
+  "name": "threejs-koi-pond",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=../live/bundle.js"
+  },
+  "dependencies": {
+    "@dgreenheck/ez-tree": "1.1.0",
+    "n8ao": "2.1.2",
+    "postprocessing": "6.39.6",
+    "three": "0.187.0",
+    "three-custom-shader-material": "6.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

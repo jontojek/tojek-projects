@@ -1,0 +1,17 @@
+{
+  "title": "Three.js Koi Pond",
+  "blurb": "A golden koi pond that runs live in your browser, on a phone or a desktop. Drag to look around, pinch to zoom. I researched it in NotebookLM and built it in Google Antigravity with Gemini 4 Neon. The page covers the tools and the people I learned from.",
+  "tags": [
+    "Three.js",
+    "GLSL",
+    "Antigravity",
+    "NotebookLM"
+  ],
+  "date": "2026-12-22",
+  "cta": "Visit the pond",
+  "thumb": {
+    "video": "assets/thumb_koipond.mp4",
+    "poster": "assets/thumb_koipond.jpg",
+    "alt": "Golden and white koi swimming in a clear pond beside a wagon wheel and a red maple"
+  }
+}

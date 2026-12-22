@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three.js Koi Pond | Jon Tojek</title>
+<meta name="description" content="A golden koi pond that runs live in your browser, plus the tools and people behind it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23183648'/%3E%3Cpath d='M5 16c5-7 12-7 17 0l5-4v8l-5-4c-5 7-12 7-17 0z' fill='%23f0b238'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://projects.tojek.com/koi-pond/">
+<meta property="og:title" content="Three.js Koi Pond">
+<meta property="og:description" content="A golden koi pond that runs live in your browser. Drag to look around.">
+<meta property="og:image" content="https://projects.tojek.com/koi-pond/media/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#101014;--line:#2a2a31;--ink:#ececf0;--dim:#a5a5b0;--gold:#f0b238;--maple:#ff7a45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-underline-offset:.2em}
+a:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:4px}
+.hero{position:relative;min-height:min(92svh,56rem);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 50%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(16,16,20,.6),transparent 22%,transparent 42%,rgba(16,16,20,.72) 76%,var(--bg))}
+.hero>div{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;padding:1.3rem 1.4rem}
+.back{color:var(--ink);text-decoration:none;font-size:.95rem}
+h1{font-size:clamp(2.5rem,8vw,4.8rem);line-height:1.02;letter-spacing:-.03em;margin:0;text-wrap:balance}
+.lead{font-size:1.15rem;max-width:34rem;margin:.9rem 0 1.5rem}
+.go{display:inline-block;background:var(--gold);color:#1a1408;font-weight:700;font-size:1.1rem;text-decoration:none;padding:.85rem 1.7rem;border-radius:999px}
+.go:hover{background:#ffc95c}
+.hint{color:var(--dim);font-size:.93rem;margin:1rem 0 0}
+main{max-width:1100px;margin:0 auto;padding:2.5rem 1.4rem 4rem}
+section{display:grid;grid-template-columns:15rem 1fr;gap:1rem 3rem;padding:2.6rem 0;border-top:1px solid var(--line)}
+h2{font-size:1.45rem;line-height:1.2;letter-spacing:-.01em;margin:0}
+section>div{max-width:42rem;min-width:0}
+p{margin:0 0 1rem}p:last-child{margin-bottom:0}
+dl{margin:0}dl+p{margin-top:1.4rem}dt{font-weight:650}dd{margin:0 0 1.15rem;color:var(--dim)}dd:last-child{margin-bottom:0}
+figure{margin:1.4rem 0 0}figure img{width:100%;height:auto;display:block;border-radius:10px}
+figcaption{color:var(--dim);font-size:.9rem;margin-top:.55rem}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:.9rem;text-align:center;padding:2rem 1.4rem 2.6rem}
+@media(max-width:760px){section{grid-template-columns:1fr;padding:2rem 0}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="media/hero.webp" width="1600" height="900" alt="Golden and white koi in a clear pond, with a wagon wheel, a kettle grill, a bucket and a red maple on the bank">
+  <div><a class="back" href="../">← Projects</a></div>
+  <div>
+    <h1>Three.js Koi Pond</h1>
+    <p class="lead">Seven koi, a red maple, and a grill someone left open. It all renders live in your browser.</p>
+    <a class="go" href="live/">Open the pond</a>
+    <p class="hint">About 8 MB. Drag to look around, pinch or scroll to zoom. On a phone, turn it sideways for the wide view.</p>
+  </div>
+</header>
+
+<main>
+<section>
+  <h2>The tools</h2>
+  <div>
+    <p>I have spent more than 20 years in visual effects, but Three.js and GLSL were new to me. This pond is how I started learning them.</p>
+    <dl>
+      <dt>NotebookLM for the research</dt>
+      <dd>I collected 134 sources in one notebook: papers, documentation, GitHub projects and posts on X.</dd>
+      <dt>Google Antigravity with Gemini 4 Neon for the build</dt>
+      <dd>The agent wrote the code. I directed the look and reviewed it, as I would review a shot.</dd>
+      <dt>Nano Banana 3 for the target</dt>
+      <dd>I generated one still first, so the agent had a picture to match. In the live pond, press Photo Ref to compare the two.</dd>
+    </dl>
+    <figure><img src="live/reference_pond.jpg" loading="lazy" alt="The AI-generated still used as the visual target for the pond"><figcaption>The target still, made with Nano Banana 3. This is the AI image, not the live pond.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>What makes the picture</h2>
+  <div>
+    <dl>
+      <dt>Three.js is the engine</dt>
+      <dd>It runs the scene, camera, sun, shadows and standard materials.</dd>
+      <dt>GLSL does the custom work</dt>
+      <dd>Small programs on the graphics chip bend each fish as it swims, ripple the water, and throw the bright caustic lines on the pebbles.</dd>
+      <dt>Real photographs do the rest</dt>
+      <dd>The forest light, rock, wood, rust and leaf textures are free scans from Poly Haven. The wheel, grill, bucket and beer cans are built in code. No Blender, no imported models.</dd>
+    </dl>
+    <p>Phones get a lighter version with contact shadows switched off. Open Dev Controls in the live pond to move the sun, change the lens or clear the water.</p>
+  </div>
+</section>
+
+<section>
+  <h2>People I learned from</h2>
+  <div>
+    <dl>
+      <dt><a href="https://x.com/ty_kra_lab">Tykra</a>, on X</dt>
+      <dd>Realism is not only ray tracing. Focal length, lens distortion and camera movement carry a real share of it. That is why this pond has a lens.</dd>
+      <dt>Che0dan, on X</dt>
+      <dd>Passed on the tip to ask the agent for a live control panel with presets and a before and after switch, so you can tune by slider and stop tuning by prompt.</dd>
+      <dt><a href="https://github.com/gokayfem">Gökay Aydoğan</a></dt>
+      <dd>The <a href="https://github.com/gokayfem/shader-skills">shader-skills</a> project set the shader rules the agent followed.</dd>
+      <dt><a href="https://github.com/dgreenheck/ez-tree">Dan Greenheck</a></dt>
+      <dd>Wrote EZ-Tree, which grew the maple.</dd>
+    </dl>
+    <p>The pond also stands on <a href="https://github.com/mrdoob/three.js">Three.js</a>, <a href="https://github.com/FarazzShaikh/THREE-CustomShaderMaterial">Custom Shader Material</a> by Faraz Shaikh, <a href="https://github.com/N8python/n8ao">N8AO</a> by N8python, <a href="https://github.com/pmndrs/postprocessing">postprocessing</a> by Raoul van Rüschen, tone mapping from <a href="https://github.com/dmnsgn/shaders-tone-map">dmnsgn</a>, and <a href="https://polyhaven.com">Poly Haven</a>. Thank you all.</p>
+  </div>
+</section>
+
+<section>
+  <h2>The code</h2>
+  <div><p>The source is <a href="https://github.com/jontojek/tojek-projects/tree/main/koi-pond">on GitHub</a>, with the <a href="THIRD_PARTY_LICENSES.txt">library licenses</a>.</p></div>
+</section>
+</main>
+<footer>Jon Tojek · <a href="../">All projects</a> · <a href="https://tojek.com">tojek.com</a></footer>
+</body>
+</html>
