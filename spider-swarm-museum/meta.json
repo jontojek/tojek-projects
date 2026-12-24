@@ -1,0 +1,17 @@
+{
+  "title": "Spider Swarm Museum",
+  "blurb": "A browser game for your phone or desktop: you are alone in a dark museum with a flock of spiders. Walk around, scatter them with a flashlight, or call the whole flock to one spot. Built in Google Antigravity with Three.js, GLSL and lighting baked in Blender.",
+  "tags": [
+    "Three.js",
+    "GLSL",
+    "Blender",
+    "Antigravity"
+  ],
+  "date": "2026-12-23",
+  "cta": "Play the game",
+  "thumb": {
+    "video": "assets/thumb_spidermuseum.mp4",
+    "poster": "assets/thumb_spidermuseum.jpg",
+    "alt": "A woman walks up a museum staircase at night with spiders all around her"
+  }
+}

@@ -1,0 +1,4 @@
+hero.webp, social.jpg, loop.webp  Real frames from the live museum, desktop quality, controls hidden.
+phone.webp                        The live museum at phone size, held sideways. Simulated phone screen.
+cycles_preview.webp               Blender Cycles render of the empty museum.
+None of these are AI-generated images. Captured 2026-12-23.

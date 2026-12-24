@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#040508" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Spider Swarm Museum, live | Jon Tojek</title>
+  <meta name="description" content="Play it in your browser: a dark museum and a flock of spiders." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141a26'/%3E%3Cg stroke='%23e5a95c' stroke-width='1.8' fill='none' stroke-linecap='round'%3E%3Cpath d='M13 15 7 10 4 13M13 17H4M13 19l-6 4-3-2M19 15l6-5 3 3M19 17h9M19 19l6 4 3-2'/%3E%3C/g%3E%3Ccircle cx='16' cy='12' r='3' fill='%23e5a95c'/%3E%3Cellipse cx='16' cy='19' rx='4.5' ry='5.5' fill='%23e5a95c'/%3E%3C/svg%3E" />
+  <meta property="og:title" content="Spider Swarm Museum" />
+  <meta property="og:description" content="Play it in your browser: a dark museum and a flock of spiders." />
+  <meta property="og:image" content="https://projects.tojek.com/spider-swarm-museum/media/social.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    :root {
+      --bg: #040508;
+      --glass: rgba(10, 11, 16, 0.80);
+      --glass-strong: rgba(11, 13, 19, 0.92);
+      --border: rgba(235, 200, 145, 0.18);
+      --text: #f3ede4;
+      --muted: rgba(226, 216, 200, 0.68);
+      --accent: #e5a95c;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text); font-family: var(--sans);
+      user-select: none; -webkit-user-select: none; overscroll-behavior: none;
+    }
+    #viewport {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      cursor: grab; touch-action: none;
+    }
+    #viewport:active { cursor: grabbing; }
+    #viewport canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .top-bar {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      left: calc(16px + env(safe-area-inset-left));
+      right: calc(16px + env(safe-area-inset-right));
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px;
+      z-index: 20; pointer-events: none; transition: opacity 0.2s;
+    }
+    .pill-row { display: flex; align-items: center; gap: 6px; pointer-events: auto; flex-wrap: wrap; }
+    .pill {
+      pointer-events: auto; display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 11px; border-radius: 999px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      font-size: 11px; color: var(--text); white-space: nowrap;
+    }
+    .btn { cursor: pointer; font-family: inherit; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active { background: rgba(229,169,92,0.22); border-color: var(--accent); color: #ffe5be; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); flex-shrink: 0; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .seg {
+      display: inline-flex; border-radius: 999px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--glass);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .seg button {
+      border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 11px; padding: 6px 10px; cursor: pointer; white-space: nowrap;
+    }
+    .seg button:hover { color: var(--text); }
+    .seg button.active { background: #f3ede4; color: #111216; font-weight: 600; }
+
+    /* Before / After Split Badge */
+    #compareBadge {
+      position: fixed; top: calc(56px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      display: none; align-items: center; gap: 14px; padding: 4px 12px; border-radius: 999px;
+      background: var(--glass); border: 1px solid var(--accent);
+      font-family: var(--mono); font-size: 10.5px; color: #ffe5be; z-index: 22; pointer-events: none;
+    }
+    #compareBadge.visible { display: inline-flex; }
+
+    /* Collapsible LookDev Drawer (closed by default) */
+    #lookDrawer {
+      position: fixed;
+      top: calc(56px + env(safe-area-inset-top));
+      right: calc(16px + env(safe-area-inset-right));
+      bottom: calc(50px + env(safe-area-inset-bottom));
+      width: 300px; max-height: calc(100vh - 110px);
+      display: flex; flex-direction: column;
+      background: var(--glass-strong); border: 1px solid var(--border);
+      border-radius: 14px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      z-index: 30; overflow: hidden;
+      transform: translateX(330px); opacity: 0; pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.2s ease;
+    }
+    #lookDrawer.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; color: #ffe5be;
+    }
+    .drawer-head button {
+      background: transparent; border: none; color: var(--muted); cursor: pointer;
+      font-size: 15px; line-height: 1; padding: 2px 6px;
+    }
+    .drawer-head button:hover { color: var(--text); }
+    .drawer-body {
+      flex: 1; overflow-y: auto; padding: 10px 14px 12px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .preset-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .preset-btn {
+      padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03); color: var(--text);
+      font-family: inherit; font-size: 11px; cursor: pointer; text-align: center;
+    }
+    .preset-btn:hover { border-color: var(--accent); }
+    .preset-btn.active { background: rgba(229,169,92,0.24); border-color: var(--accent); color: #ffe5be; font-weight: 600; }
+
+    .sec-title {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.09em;
+      color: var(--accent); margin-bottom: 6px; font-weight: 600;
+    }
+    .ctrl-row {
+      display: flex; flex-direction: column; gap: 3px; margin-bottom: 7px;
+    }
+    .ctrl-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--text);
+    }
+    .ctrl-label span:last-child { color: var(--muted); font-family: var(--mono); font-size: 10.5px; }
+    .ctrl-row input[type="range"] {
+      width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer;
+    }
+    .ctrl-row select {
+      width: 100%; padding: 5px 8px; border-radius: 7px;
+      background: rgba(20, 22, 30, 0.95); border: 1px solid var(--border);
+      color: var(--text); font-family: inherit; font-size: 11px; cursor: pointer;
+    }
+    .drawer-foot {
+      display: flex; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--border);
+    }
+    .drawer-foot button {
+      flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04); color: var(--text);
+      font-family: inherit; font-size: 11px; cursor: pointer;
+    }
+    .drawer-foot button:hover { border-color: var(--accent); }
+    .drawer-foot button.active { background: rgba(229,169,92,0.25); border-color: var(--accent); color: #ffe5be; }
+
+    /* Touch Virtual Thumbstick + Right-Thumb Action Pad (shown automatically on mobile / touch) */
+    html, body { overscroll-behavior: none; -webkit-touch-callout: none; -webkit-user-select: none; }
+    #touchStick {
+      position: fixed;
+      left: calc(20px + env(safe-area-inset-left));
+      bottom: calc(26px + env(safe-area-inset-bottom));
+      width: 136px; height: 136px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.03) 0%, rgba(12, 14, 20, 0.56) 72%);
+      border: 1.5px solid rgba(235, 200, 145, 0.32);
+      box-shadow: inset 0 0 0 14px rgba(229, 169, 92, 0.04), 0 8px 24px rgba(0,0,0,0.45);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center;
+      z-index: 25; touch-action: none;
+    }
+    #touchStick.active { border-color: var(--accent); background: radial-gradient(circle, rgba(229,169,92,0.12) 0%, rgba(12,14,20,0.62) 72%); }
+    #touchStick.running { border-color: #ffbe6b; box-shadow: inset 0 0 0 14px rgba(255, 190, 107, 0.14), 0 0 22px rgba(229,169,92,0.35); }
+    #touchStick::after {
+      content: "WALK · PUSH TO RUN";
+      position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%);
+      font-family: var(--mono); font-size: 9px; letter-spacing: 0.06em;
+      color: rgba(243, 237, 228, 0.55); white-space: nowrap; pointer-events: none;
+    }
+    #touchKnob {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: rgba(243, 237, 228, 0.88);
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.6);
+      pointer-events: none; transition: transform 0.03s linear;
+    }
+    #touchStick.running #touchKnob { background: #ffd79a; }
+
+    #mobileActions {
+      position: fixed;
+      right: calc(14px + env(safe-area-inset-right));
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      display: none; grid-template-columns: repeat(2, auto); gap: 8px;
+      z-index: 25; touch-action: none;
+    }
+    .m-act {
+      min-width: 72px; height: 44px; padding: 0 12px; border-radius: 999px;
+      border: 1.5px solid rgba(235, 200, 145, 0.34);
+      background: rgba(12, 14, 20, 0.68); color: var(--text);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+      cursor: pointer; touch-action: none; white-space: nowrap;
+    }
+    .m-act.active {
+      background: rgba(229, 169, 92, 0.32); border-color: #ffbe6b; color: #ffe8c2;
+      box-shadow: 0 0 16px rgba(229, 169, 92, 0.30);
+    }
+    body.is-mobile #touchStick { display: flex; }
+    body.is-mobile #mobileActions { display: grid; }
+    body.is-mobile .hint { display: none; }
+    body.is-mobile #btnLight, body.is-mobile #btnStomp, body.is-mobile #btnLook { display: none; } /* already in the thumb pad */
+    body.hud-hidden #touchStick, body.hud-hidden #mobileActions { opacity: 0; pointer-events: none; }
+
+    .hint {
+      position: fixed;
+      left: calc(16px + env(safe-area-inset-left));
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 20; padding: 5px 11px; border-radius: 999px;
+      background: rgba(10, 11, 16, 0.62); border: 1px solid rgba(235, 200, 145, 0.14);
+      font-size: 10.5px; color: var(--muted); pointer-events: none; transition: opacity 0.2s;
+      max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    #statusBanner {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      padding: 14px 20px; border-radius: 10px; max-width: 90vw; text-align: center;
+      background: rgba(10,11,16,0.95); border: 1px solid var(--accent);
+      font-family: var(--mono); font-size: 12px; color: #ffe5be; z-index: 40;
+    }
+    #statusBanner.hidden { display: none; }
+    body.hud-hidden .top-bar, body.hud-hidden .hint, body.hud-hidden #lookDrawer { opacity: 0; pointer-events: none; }
+
+    @media (max-width: 720px) {
+      .pill { padding: 5px 9px; font-size: 10.5px; }
+      .seg button { padding: 5px 8px; font-size: 10.5px; }
+      #lookDrawer {
+        top: auto; left: calc(10px + env(safe-area-inset-left));
+        right: calc(10px + env(safe-area-inset-right));
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        width: auto; max-height: 58vh;
+        transform: translateY(115%);
+      }
+      #lookDrawer.open { transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="statusBanner">Loading Spider Swarm Museum…</div>
+
+  <header class="top-bar">
+    <a href="../" class="pill btn" style="text-decoration:none">← About</a>
+    <div class="pill">
+      <span class="dot"></span>
+      <span class="mono">SPIDER SWARM MUSEUM</span>
+      <span id="stateBadge" class="mono" style="color:var(--muted);">· Grand Hall</span>
+    </div>
+    <div class="pill-row">
+      <div class="seg" title="Camera mode (press V to cycle)">
+        <button id="btnCamThird" class="active">3rd Person</button>
+        <button id="btnCamFirst">1st Person</button>
+        <button id="btnCamOrbit">Orbit</button>
+      </div>
+      <div class="seg" title="Quick Orbit camera presets (1 / 2 / 3 / 4)">
+        <button id="btnCamWide">Wide</button>
+        <button id="btnCamStairs">Stairs</button>
+        <button id="btnCamBalcony">Balcony</button>
+        <button id="btnCamDome">Dome</button>
+      </div>
+      <button id="btnAuto" class="pill btn active" title="Toggle Auto-Walk (WASD / Thumbstick takes over immediately)">Auto: ON</button>
+      <button id="btnLight" class="pill btn" title="Toggle Handheld Flashlight (F) — scatters spiders in beam">Light (F)</button>
+      <button id="btnStomp" class="pill btn" title="Stomp spiders under her boot (E)">Stomp (E)</button>
+      <button id="btnLook" class="pill btn" title="Open Cinema LookDev & Tone Mapping (L)">Look (L)</button>
+      <button id="btnReplay" class="pill btn" title="Replay entrance & swarm">Replay</button>
+      <button id="btnPlay" class="pill btn" title="Pause / Resume simulation (P)">Pause</button>
+      <button id="btnHud" class="pill btn" title="Hide / show UI (H)">Clean HUD (H)</button>
+    </div>
+  </header>
+
+  <div id="compareBadge"><span>◀ RAW LINEAR</span><span>|</span><span>CINEMA GRADE ▶</span></div>
+
+  <aside id="lookDrawer" aria-label="Cinema LookDev Controls">
+    <div class="drawer-head">
+      <span class="mono">CINEMA LOOKDEV · GRADE</span>
+      <button id="btnCloseLook" title="Close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div>
+        <div class="sec-title">Mood Presets</div>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-preset="noir_aces">Noir ACES</button>
+          <button class="preset-btn" data-preset="midnight_agx">Midnight AgX</button>
+          <button class="preset-btn" data-preset="amber_gallery">Amber Gallery</button>
+          <button class="preset-btn" data-preset="horror_teal">Horror Teal</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Color Grade &amp; Tonemap</div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Tonemap</span></div>
+          <select id="selTonemap">
+            <option value="0">ACES Filmic</option>
+            <option value="1">AgX Punchy</option>
+            <option value="2">AgX</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Exposure EV</span><span id="slExposureVal">+0.55 EV</span></div>
+          <input id="slExposure" type="range" min="-2.0" max="2.0" step="0.05" value="0.55" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Contrast (18% Pivot)</span><span id="slContrastVal">1.24</span></div>
+          <input id="slContrast" type="range" min="0.70" max="1.50" step="0.02" value="1.24" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Saturation</span><span id="slSaturationVal">1.10</span></div>
+          <input id="slSaturation" type="range" min="0.25" max="1.65" step="0.02" value="1.10" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Temperature</span><span id="slTempVal">-0.08</span></div>
+          <input id="slTemp" type="range" min="-1.0" max="1.0" step="0.02" value="-0.08" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Shadow Tint</span><span id="slShadowTintVal">0.35</span></div>
+          <input id="slShadowTint" type="range" min="0.0" max="1.0" step="0.02" value="0.35" />
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Lighting &amp; Atmosphere</div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Baked GI</span><span id="slBakedGIVal">0.62</span></div>
+          <input id="slBakedGI" type="range" min="0.10" max="1.50" step="0.02" value="0.62" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Moonlight</span><span id="slMoonVal">1.05</span></div>
+          <input id="slMoon" type="range" min="0.0" max="2.50" step="0.05" value="1.05" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Warm Pools</span><span id="slWarmPoolsVal">1.15</span></div>
+          <input id="slWarmPools" type="range" min="0.0" max="2.50" step="0.05" value="1.15" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Fog Density</span><span id="slFogVal">0.0120</span></div>
+          <input id="slFog" type="range" min="0.0" max="0.030" step="0.0005" value="0.012" />
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Camera &amp; Lens Optics</div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Focal Length</span><span id="slFocalVal">24 mm</span></div>
+          <input id="slFocal" type="range" min="18" max="50" step="1" value="24" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Bloom</span><span id="slBloomVal">0.28</span></div>
+          <input id="slBloom" type="range" min="0.0" max="0.75" step="0.01" value="0.28" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Vignette</span><span id="slVignetteVal">0.44</span></div>
+          <input id="slVignette" type="range" min="0.0" max="0.85" step="0.02" value="0.44" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Lens Distortion</span><span id="slDistortVal">0.035</span></div>
+          <input id="slDistort" type="range" min="-0.10" max="0.35" step="0.005" value="0.035" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Chromatic Aberr.</span><span id="slCAVal">0.13</span></div>
+          <input id="slCA" type="range" min="0.0" max="0.60" step="0.01" value="0.13" />
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>Film Grain</span><span id="slGrainVal">0.018</span></div>
+          <input id="slGrain" type="range" min="0.0" max="0.060" step="0.002" value="0.018" />
+        </div>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button id="btnCompare" title="Toggle Raw vs. Graded Split Wipe (B)">Before / After (B)</button>
+      <button id="btnResetLook" title="Reset to Noir ACES default">Reset</button>
+    </div>
+  </aside>
+
+  <div id="touchStick" aria-label="Move Joystick">
+    <div id="touchKnob"></div>
+  </div>
+
+  <div id="mobileActions" aria-label="Mobile Quick Controls">
+    <button id="btnTouchJump" class="m-act" style="border-color:var(--accent);color:#ffe8c2;" title="Jump">JUMP</button>
+    <button id="btnTouchStomp" class="m-act" style="border-color:#e89b6d;color:#ffd9c0;" title="Stomp Spiders">STOMP</button>
+    <button id="btnTouchLight" class="m-act" title="Toggle Flashlight">LIGHT</button>
+    <button id="btnTouchRun" class="m-act" title="Toggle Run / Walk">RUN</button>
+    <button id="btnTouchCam" class="m-act" title="Switch 1st / 3rd Person">1st / 3rd</button>
+    <button id="btnTouchLook" class="m-act" title="Open ACES/AgX Grade">LOOK</button>
+  </div>
+
+  <div id="hintBar" class="hint mono">3rd Person · WASD: Walk (Shift: Run) · Space: Jump · E: Stomp · F: Light · Drag: Look · V: Cam · L: Look · P: Pause</div>
+
+  <script src="./bundle.js?v=4"></script>
+</body>
+</html>

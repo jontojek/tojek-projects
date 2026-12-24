@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spider Swarm Museum | Jon Tojek</title>
+<meta name="description" content="A browser game with a dark museum and a flock of spiders, plus how it was made.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23141a26'/%3E%3Cg stroke='%23e5a95c' stroke-width='1.8' fill='none' stroke-linecap='round'%3E%3Cpath d='M13 15 7 10 4 13M13 17H4M13 19l-6 4-3-2M19 15l6-5 3 3M19 17h9M19 19l6 4 3-2'/%3E%3C/g%3E%3Ccircle cx='16' cy='12' r='3' fill='%23e5a95c'/%3E%3Cellipse cx='16' cy='19' rx='4.5' ry='5.5' fill='%23e5a95c'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://projects.tojek.com/spider-swarm-museum/">
+<meta property="og:title" content="Spider Swarm Museum">
+<meta property="og:description" content="Play it on your phone: a dark museum and a flock of spiders.">
+<meta property="og:image" content="https://projects.tojek.com/spider-swarm-museum/media/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#0b0c10;--line:#2a2a31;--ink:#ececf0;--dim:#a5a5b0;--gold:#e5a95c;--maple:#ff7a45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-underline-offset:.2em}
+a:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:4px}
+.hero{position:relative;min-height:min(92svh,56rem);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(11,12,16,.6),transparent 22%,transparent 42%,rgba(11,12,16,.72) 76%,var(--bg))}
+.hero>div{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;padding:1.3rem 1.4rem}
+.back{color:var(--ink);text-decoration:none;font-size:.95rem}
+h1{font-size:clamp(2.5rem,8vw,4.8rem);line-height:1.02;letter-spacing:-.03em;margin:0;text-wrap:balance}
+.lead{font-size:1.15rem;max-width:34rem;margin:.9rem 0 1.5rem}
+.go{display:inline-block;background:var(--gold);color:#1a1408;font-weight:700;font-size:1.1rem;text-decoration:none;padding:.85rem 1.7rem;border-radius:999px}
+.go:hover{background:#f3be78}
+.hint{color:var(--dim);font-size:.93rem;margin:1rem 0 0}
+main{max-width:1100px;margin:0 auto;padding:2.5rem 1.4rem 4rem}
+section{display:grid;grid-template-columns:15rem 1fr;gap:1rem 3rem;padding:2.6rem 0;border-top:1px solid var(--line)}
+h2{font-size:1.45rem;line-height:1.2;letter-spacing:-.01em;margin:0}
+section>div{max-width:42rem;min-width:0}
+p{margin:0 0 1rem}p:last-child{margin-bottom:0}
+dl{margin:0}dl+p{margin-top:1.4rem}dt{font-weight:650}dd{margin:0 0 1.15rem;color:var(--dim)}dd:last-child{margin-bottom:0}
+figure{margin:1.4rem 0 0}figure img{width:100%;height:auto;display:block;border-radius:10px}
+figcaption{color:var(--dim);font-size:.9rem;margin-top:.55rem}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:.9rem;text-align:center;padding:2rem 1.4rem 2.6rem}
+@media(max-width:760px){section{grid-template-columns:1fr;padding:2rem 0}}
+ul{margin:0;padding-left:1.1rem}li{margin:0 0 .6rem}kbd{font:600 .85em ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:.05em .4em;background:#1a1b22}
+.hero{justify-content:flex-start;min-height:min(100svh,60rem)}
+.hero::after{background:linear-gradient(to bottom,rgba(11,12,16,.9),rgba(11,12,16,.72) 38%,rgba(11,12,16,.1) 66%,transparent 82%,var(--bg))}
+.top{text-align:center}.top .back{display:block;text-align:left;margin-bottom:1.4rem}
+.top h1{font-size:clamp(2.3rem,7vw,4.2rem)}.top .lead{margin:.7rem auto 1.3rem}
+.top .go{font-size:clamp(1.4rem,3vw,1.7rem);padding:1.1rem 2.4rem;box-shadow:0 0 44px rgba(229,169,92,.5)}
+.top .hint{color:var(--ink);text-shadow:0 1px 6px #000,0 0 12px #000}
+@media(max-width:760px){.top .go{display:block;max-width:22rem;margin:0 auto}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="media/hero.webp" width="1600" height="900" alt="A woman walks up a grand museum staircase at night. Spiders cover the steps around her.">
+  <div class="top">
+    <a class="back" href="../">← Projects</a>
+    <h1>Spider Swarm Museum</h1>
+    <p class="lead">You are alone in a dark museum with a flock of spiders.</p>
+    <a class="go" href="live/">▶ Play the game</a>
+    <p class="hint">Free, in your browser, on a phone or a computer. Nothing to install.</p>
+  </div>
+</header>
+
+<main>
+<section>
+  <h2>Things to try</h2>
+  <div>
+    <p>There are 1,050 spiders on a desktop and 480 on a phone. The game downloads about 21 MB on a desktop, 9 MB on a phone.</p>
+    <ul>
+      <li><strong>Scatter them.</strong> Press <kbd>F</kbd> or tap Light. The spiders run from the flashlight.</li>
+      <li><strong>Call them.</strong> Click or tap the floor. The swarm piles onto that spot. Then press <kbd>E</kbd> or tap Stomp.</li>
+      <li><strong>Jump.</strong> Climb to the dome on the third floor, run at the railing and press <kbd>Space</kbd>. It is 10.6 meters down.</li>
+      <li><strong>Grade it.</strong> Press <kbd>L</kbd> for exposure, color and lens controls. Press <kbd>B</kbd> to wipe between raw and graded.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>How it was made</h2>
+  <div>
+    <dl>
+      <dt>The light is baked in Blender</dt>
+      <dd>Cycles calculates eight bounces of light and saves the result as one texture. Three.js, the engine in the web page, adds the moonlight and flashlight on top. If you know Unreal, it is close to Lightmass with a few movable lights. The first bake took more than 15 minutes. Merging the building into eight meshes cut that to 24 seconds.</dd>
+      <dt>The swarm is one draw call</dt>
+      <dd>The graphics chip draws all 1,050 spiders in a single pass. A GLSL shader moves the eight legs on each one. The spiders follow her for about ten seconds, then wander off.</dd>
+      <dt>The visitor uses real motion capture</dt>
+      <dd>Her walk, jog, jump and idle come from the free Carnegie Mellon library. The stomp and the flashlight arm are added in code.</dd>
+      <dt>Phones get a lighter version</dt>
+      <dd>It has 480 spiders, smaller textures and touch controls. The color grade stays the same.</dd>
+    </dl>
+    <figure><img src="media/cycles_preview.webp" width="1280" height="720" loading="lazy" alt="The empty museum rendered in Blender Cycles, with a staircase, two balconies and a glass dome"><figcaption>The empty museum in Blender Cycles. The picture at the top of this page is the live version.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>The tools</h2>
+  <div>
+    <p>I am still learning and exploring Three.js and GLSL. This is the next one after the <a href="../koi-pond/">koi pond</a>.</p>
+    <dl>
+      <dt>Google Antigravity with Gemini for the build</dt>
+      <dd>The agents wrote the Blender script, the Three.js code and the shaders, and checked their work in a live browser. I directed the look.</dd>
+      <dt>Gemini Notebook for the research</dt>
+      <dd>One notebook holds 153 sources on GLSL, Three.js and WebGPU. You may know it as NotebookLM, its old name.</dd>
+      <dt>Claude for the publishing</dt>
+      <dd>It fitted the Carnegie Mellon motion to the character, put the project online and drafted this page.</dd>
+    </dl>
+  </div>
+</section>
+
+<section>
+  <h2>People I learned from</h2>
+  <div>
+    <dl>
+      <dt><a href="https://x.com/ty_kra_lab">Tykra</a>, on X</dt>
+      <dd>Mix baked light with live light, then give the camera a real lens. A good share of the realism comes from there.</dd>
+      <dt><a href="https://x.com/Che0dan">Che0dan</a>, on X</dt>
+      <dd>Ask the agent for a live control panel early. That is where the Look panel comes from.</dd>
+      <dt>Norio, on X</dt>
+      <dd>Run several agents in parallel, and make them check screenshots from the browser.</dd>
+      <dt><a href="https://github.com/gokayfem">Gökay Aydoğan</a> and <a href="https://github.com/dmnsgn">Damien Seguin</a></dt>
+      <dd>For <a href="https://github.com/gokayfem/shader-skills">shader-skills</a> and the <a href="https://github.com/dmnsgn/shaders-tone-map">tone mapping reference</a>.</dd>
+    </dl>
+    <p>The museum also uses <a href="https://github.com/mrdoob/three.js">Three.js</a>, <a href="https://github.com/FarazzShaikh/THREE-CustomShaderMaterial">Custom Shader Material</a>, <a href="https://github.com/N8python/n8ao">N8AO</a>, <a href="https://github.com/pmndrs/postprocessing">postprocessing</a>, and textures and sky light from <a href="https://polyhaven.com">Poly Haven</a>. The character was made with <a href="https://avaturn.me">Avaturn</a> and comes from the <a href="https://github.com/met4citizen/TalkingHead">TalkingHead</a> project, for non-commercial use. Thank you all.</p>
+    <p>The motion data was obtained from <a href="http://mocap.cs.cmu.edu">mocap.cs.cmu.edu</a>. The database was created with funding from NSF EIA-0196217.</p>
+  </div>
+</section>
+
+<section>
+  <h2>The code</h2>
+  <div><p>The source is <a href="https://github.com/jontojek/tojek-projects/tree/main/spider-swarm-museum">on GitHub</a>, with the <a href="THIRD_PARTY_LICENSES.txt">licenses and credits</a>.</p></div>
+</section>
+</main>
+<footer>Jon Tojek · <a href="../">All projects</a> · <a href="https://tojek.com">tojek.com</a></footer>
+</body>
+</html>
