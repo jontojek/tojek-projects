@@ -1,0 +1,12 @@
+{
+  "title": "AnimateDiff on MiniMax H3",
+  "blurb": "Getting classic SD 1.5 AnimateDiff's surreal morphing physics on MiniMax H3 at 2K — 100% local on an RTX 5090. Features Kentskooking's 3-phase Motion-Pure V5 LoRA, Flow Continuation loops, a custom MiniMax H3 face identity LoRA (0.19 → 0.52 AdaFace), SeedVR2 7B 2× upscaling, and a live 3-stem hybrid audio mixer.",
+  "tags": ["MiniMax H3", "ComfyUI", "LoRA", "Audio"],
+  "date": "2026-12-26",
+  "cta": "Explore the pipeline",
+  "thumb": {
+    "video": "assets/thumb_h3_ad.mp4",
+    "poster": "assets/thumb_h3_ad.jpg",
+    "alt": "Surreal 2K MiniMax H3 AnimateDiff morph loop transitioning across octopus suit, clown portrait, and Irish pub keyframes"
+  }
+}
