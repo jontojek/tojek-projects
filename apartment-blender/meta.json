@@ -1,0 +1,17 @@
+{
+  "title": "My Apartment, Rebuilt in Blender",
+  "blurb": "I walked through my apartment with an iPhone, then rebuilt the whole walk in Blender: same camera move, same light, every object modeled by Python scripts. Drag the slider to compare the phone with the render, and watch the video.",
+  "tags": [
+    "Blender",
+    "Cycles",
+    "Claude Code",
+    "Antigravity"
+  ],
+  "date": "2026-12-27",
+  "cta": "Compare them",
+  "thumb": {
+    "video": "assets/thumb_apartment.mp4",
+    "poster": "assets/thumb_apartment.jpg",
+    "alt": "A sunlit living room wipes from phone footage to a Blender render, then the furniture builds itself from wireframe"
+  }
+}

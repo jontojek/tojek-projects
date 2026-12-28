@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Apartment, Rebuilt in Blender | Jon Tojek</title>
+<meta name="description" content="An iPhone walk through my apartment, rebuilt in Blender with the same camera move and the same light. Drag to compare the two.">
+<link rel="canonical" href="https://projects.tojek.com/apartment-blender/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a2a1c'/%3E%3Cpath d='M6 27V6h20v21M16 6v21' stroke='%23f2b45c' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://projects.tojek.com/apartment-blender/">
+<meta property="og:title" content="My Apartment, Rebuilt in Blender">
+<meta property="og:description" content="An iPhone walk through my apartment, rebuilt in Blender with the same camera move and the same light.">
+<meta property="og:image" content="https://projects.tojek.com/apartment-blender/media/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Blender render of a living room with sun coming through the balcony door">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#101014;--line:#2a2a31;--ink:#ececf0;--dim:#a5a5b0;--sun:#f2b45c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--sun);text-underline-offset:.2em}
+a:focus-visible,button:focus-visible{outline:2px solid var(--sun);outline-offset:4px;border-radius:4px}
+[hidden]{display:none!important}
+.hero{position:relative;min-height:min(92svh,56rem);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 50%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(16,16,20,.6),transparent 22%,transparent 42%,rgba(16,16,20,.74) 76%,var(--bg))}
+.hero>div{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;padding:1.3rem 1.4rem}
+.back{color:var(--ink);text-decoration:none;font-size:.95rem}
+h1{font-size:clamp(2.5rem,8vw,4.8rem);line-height:1.02;letter-spacing:-.03em;margin:0;text-wrap:balance}
+.lead{font-size:1.15rem;max-width:36rem;margin:.9rem 0 1.5rem}
+.go{display:inline-block;background:var(--sun);color:#1a1408;font-weight:700;font-size:1.1rem;text-decoration:none;padding:.85rem 1.7rem;border-radius:999px}
+.go:hover{background:#ffcb80}
+main{max-width:1100px;margin:0 auto;padding:1.5rem 1.4rem 4rem}
+section{display:grid;grid-template-columns:15rem 1fr;gap:1rem 3rem;padding:2.6rem 0;border-top:1px solid var(--line)}
+section:first-child{border-top:0}
+section.full{grid-template-columns:1fr}
+h2{font-size:1.45rem;line-height:1.2;letter-spacing:-.01em;margin:0}
+section>div{max-width:42rem;min-width:0}
+section.full>div{max-width:none}
+p{margin:0 0 1rem}p:last-child{margin-bottom:0}
+.intro{max-width:42rem;color:var(--dim)}
+dl{margin:0}dl+p{margin-top:1.4rem}dt{font-weight:650}dd{margin:0 0 1.15rem;color:var(--dim)}dd:last-child{margin-bottom:0}
+figure{margin:0}figure img{width:100%;height:auto;display:block;border-radius:10px}
+figcaption{color:var(--dim);font-size:.9rem;margin-top:.55rem}
+
+/* the YouTube player */
+.player{position:relative;border-radius:10px;overflow:hidden;background:#000}
+.player.wide{aspect-ratio:16/9}
+.player iframe,.player img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.player img{opacity:.55}
+.player span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1rem;font-weight:650}
+
+.tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .9rem}
+.tabs button{font:inherit;font-size:.95rem;color:var(--ink);background:none;border:1px solid #44444f;border-radius:999px;padding:.45rem 1.05rem;cursor:pointer}
+.tabs button:hover{border-color:var(--sun)}
+.tabs button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1a1408;font-weight:650}
+
+.wipe{--x:50%;position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;touch-action:pan-y;cursor:ew-resize;user-select:none}
+.wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.wipe .top{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.wipe .bar{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.wipe .bar::after{content:"";position:absolute;top:50%;left:50%;width:2.6rem;height:2.6rem;margin:-1.3rem 0 0 -1.3rem;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center/62% no-repeat}
+.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.wipe:focus-within{outline:2px solid var(--sun);outline-offset:4px}
+.wipe b{position:absolute;bottom:.8rem;font-size:.85rem;font-weight:650;background:rgba(16,16,20,.72);padding:.2rem .7rem;border-radius:999px;pointer-events:none}
+.wipe b.l{left:.8rem}.wipe b.r{right:.8rem}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem 1.2rem}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:.9rem;text-align:center;padding:2rem 1.4rem 2.6rem}
+@media(max-width:760px){
+  section{grid-template-columns:1fr;padding:2rem 0}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="media/hero.webp" width="1920" height="1080" alt="Blender render of a living room: dark leather sofa, patterned pillows, and sun coming through a glass door from a balcony full of plants">
+  <div><a class="back" href="../">← Projects</a></div>
+  <div>
+    <h1>My Apartment, Rebuilt in Blender</h1>
+    <p class="lead">I walked through my place with an iPhone. Then I rebuilt the walk in Blender, with the same camera move and the same sun. The picture behind this text is the render.</p>
+    <a class="go" href="#compare">Compare it with the phone</a>
+  </div>
+</header>
+
+<main>
+<section class="full" id="video">
+  <h2>The video</h2>
+  <div class="player wide" id="player"><img src="media/poster_wide.webp" alt="The living room, half render and half phone footage"><span>Video coming soon</span></div>
+  <p class="intro">70 seconds. It opens on the real footage, then wipes to Blender.<span id="short" hidden> On a phone? <a>Watch the vertical version</a>.</span></p>
+</section>
+
+<section class="full" id="compare">
+  <h2>Drag to compare</h2>
+  <div>
+    <div class="tabs" id="places" role="group" aria-label="Choose a view">
+      <button type="button" data-k="living" aria-pressed="true">Living room</button>
+      <button type="button" data-k="dining" aria-pressed="false">Dining table</button>
+      <button type="button" data-k="balcony" aria-pressed="false">Balcony door</button>
+      <button type="button" data-k="turf" aria-pressed="false">Plants</button>
+    </div>
+    <div class="wipe" id="wipe">
+      <img class="under" src="media/living_blender.webp" alt="Blender render">
+      <img class="top" src="media/living_phone.webp" alt="iPhone footage">
+      <b class="l">iPhone</b><b class="r">Blender</b>
+      <div class="bar"></div>
+      <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Slide between the iPhone frame and the Blender render">
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>How it was made</h2>
+  <div>
+    <dl>
+      <dt>Two phone clips</dt>
+      <dd>Both were shot handheld on an iPhone 11 Pro. One is a 34-second walk from the dining table to the balcony. The other is a shorter pass through the living room, and I used 12 seconds of it.</dd>
+      <dt>COLMAP solved the camera</dt>
+      <dd>This is a matchmove. COLMAP finds the phone's position from the footage itself. All 1,014 frames of the long walk are solved, with a median error of 0.69 pixels. The solve also gave the room its measurements.</dd>
+      <dt>Python scripts built the models</dt>
+      <dd>Claude Code wrote scripts that build everything in Blender: the room, the sofa, the plants, and the buildings across the street. Each object was placed by laying its edges over the phone footage. No downloaded models.</dd>
+      <dt>My own photos became the materials</dt>
+      <dd>I photographed the floor, the sofa leather, the walls and the balcony stucco. Tatami, a material workflow in ComfyUI, turned crops of those photos into texture maps.</dd>
+      <dt>Cycles did the light</dt>
+      <dd>Blender's path tracer rendered it all on one RTX 5090. The final render of the long walk took about 7 hours.</dd>
+    </dl>
+    <p>Google Antigravity built the first prototype and the final edit. Claude Code did the camera solve, the models and the final renders. I directed, reviewed each round, and sent back notes.</p>
+  </div>
+</section>
+
+<section class="full">
+  <h2>One frame, four ways</h2>
+  <div>
+    <div class="tabs" id="passes" role="group" aria-label="Choose a pass">
+      <button type="button" data-k="wire" aria-pressed="true">Wireframe</button>
+      <button type="button" data-k="gray" aria-pressed="false">Gray</button>
+      <button type="button" data-k="blender" aria-pressed="false">Render</button>
+      <button type="button" data-k="phone" aria-pressed="false">iPhone</button>
+    </div>
+    <figure>
+      <img id="pass" src="media/pass_wire.webp" width="1600" height="900" loading="lazy" alt="Wireframe of the balcony">
+      <figcaption id="passcap"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>The boiling walls</h2>
+  <div>
+    <p>The first full render looked right as a still. In motion, the light on the walls crawled. Each frame was cleaned of noise on its own, so each frame guessed the soft bounce light a little differently.</p>
+    <p>Rendering with far more samples barely helped. What worked was averaging. The camera is solved and the room does not move, so any point on a wall can be found again in the 12 frames before and the 12 frames after. Averaging only the bounce light across those frames calmed it down, and the textures and reflections stayed sharp.</p>
+    <p>Measured on one early frame, the wall flickers 19 times less than before, and the floor 32 times less.</p>
+  </div>
+</section>
+
+<section class="full">
+  <h2>The edit</h2>
+  <p class="intro">Blender also saved where every pixel sits in the room, how far away it is, and what object it belongs to. GLSL shaders, small programs that run on the graphics card, use that data for the transitions. So a wipe can travel through the room in 3D, not just across the screen.</p>
+  <div class="grid">
+    <figure><img src="media/fx_rez.webp" width="1100" height="619" loading="lazy" alt="The living room partly in wireframe"><figcaption>The room builds itself, one group of objects at a time.</figcaption></figure>
+    <figure><img src="media/fx_wave.webp" width="1100" height="619" loading="lazy" alt="Plants in full color in front of a wireframe city"><figcaption>A wave moves out from the camera and fills in the wireframe. It has not reached the city yet.</figcaption></figure>
+    <figure><img src="media/fx_golden.webp" width="1100" height="619" loading="lazy" alt="The balcony door in a warm golden grade"><figcaption>Golden hour. Only the color grade changed, not the render.</figcaption></figure>
+    <figure><img src="media/fx_silver.webp" width="1100" height="619" loading="lazy" alt="The balcony in black and white"><figcaption>Silver black and white, from the same files.</figcaption></figure>
+  </div>
+  <p class="intro">The music was made with Google Gemini Lyria, and the cuts follow its beat.</p>
+</section>
+
+<section>
+  <h2>What still gives it away</h2>
+  <div>
+    <p>Look at the glass door. On the phone it is hazier and greener. Some leaves are too clean up close, the pillows sit a little too neatly, and the roofs across the street are missing their small clutter. The indoor walls are also slightly warmer than the real ones.</p>
+  </div>
+</section>
+
+<section>
+  <h2>People and tools</h2>
+  <div>
+    <dl>
+      <dt><a href="https://github.com/RezAIT00/agent-demos/tree/main/prompts/backyard-pov">RezAIT00</a>, on GitHub</dt>
+      <dd>Published backyard-pov, an open recipe for having agents build a Blender scene with scripts. This project started from that idea.</dd>
+      <dt><a href="https://x.com/GaryAIytb/status/2135747266317103402">GaryAIytb</a>, on X</dt>
+      <dd>Shared a breakdown of a Jiangnan home made in a similar way.</dd>
+    </dl>
+    <p>Made with <a href="https://www.blender.org">Blender</a>, <a href="https://github.com/colmap/colmap">COLMAP</a>, <a href="https://github.com/comfyanonymous/ComfyUI">ComfyUI</a>, <a href="https://github.com/moderngl/moderngl">ModernGL</a>, Claude Code and <a href="https://antigravity.google">Google Antigravity</a>. Thank you all.</p>
+  </div>
+</section>
+</main>
+<footer>Jon Tojek · <a href="../">All projects</a> · <a href="https://tojek.com">tojek.com</a></footer>
+
+<script>
+// The two YouTube IDs. The page plays the landscape one and links to the vertical one.
+// While an ID is empty, its player or link stays hidden.
+const YOUTUBE = { wide: "KlsRNL7PMKE", tall: "Y8FdC6Q6eec" };
+
+if (YOUTUBE.wide) document.getElementById("player").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${YOUTUBE.wide}?rel=0" title="My Apartment, Rebuilt in Blender" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+if (YOUTUBE.tall) {
+  const short = document.getElementById("short");
+  short.querySelector("a").href = `https://www.youtube.com/shorts/${YOUTUBE.tall}`;
+  short.hidden = false;
+}
+
+function tabs(id, pick) {
+  const all = document.querySelectorAll(`#${id} button`);
+  all.forEach(b => b.addEventListener("click", () => {
+    all.forEach(o => o.setAttribute("aria-pressed", o === b));
+    pick(b.dataset.k);
+  }));
+}
+
+const wipe = document.getElementById("wipe");
+wipe.querySelector("input").addEventListener("input", e => wipe.style.setProperty("--x", e.target.value + "%"));
+tabs("places", k => {
+  wipe.querySelector(".under").src = `media/${k}_blender.webp`;
+  wipe.querySelector(".top").src = `media/${k}_phone.webp`;
+});
+
+const passes = {
+  wire: "The real polygon edges of every model, seen through the solved camera.",
+  gray: "The same models with no materials or light. Good for checking shape and position.",
+  blender: "The finished Cycles render.",
+  phone: "The phone frame it had to match."
+};
+const pass = document.getElementById("pass"), cap = document.getElementById("passcap");
+const show = k => { pass.src = `media/pass_${k}.webp`; pass.alt = passes[k]; cap.textContent = passes[k]; };
+tabs("passes", show); show("wire");
+</script>
+</body>
+</html>
